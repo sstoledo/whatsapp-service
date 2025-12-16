@@ -2,29 +2,24 @@ import whatsappService from "../services/whatsapp.service.js";
 import { fileURLToPath } from 'url';
 import fs from 'fs';
 import path from 'path';
+import { BASE_URL } from "../config/index.js";
+
+
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 export async function sendMessage(req, res) {
   try {
-    const { phone, templateOption, psicologo, fecha, hora } = req.body;
+const { nombre, templateOption, telefono, fecha, hora, productoName} = req.body;
 
-    // Validaciones adicionales
-    if (!phone || !templateOption || !psicologo || !fecha || !hora) {
-      return res.status(400).json({
-        success: false,
-        message: "Faltan campos requeridos",
-        required: ["phone", "templateOption", "psicologo", "fecha", "hora"],
-      });
-    }
-
-    const result = await whatsappService.sendMessage({
-      phone,
+      const result = await whatsappService.sendMessage({
+      nombre,
       templateOption,
-      psicologo,
+      telefono,
       fecha,
       hora,
+      productoName,
     });
 
     res.json({
@@ -36,10 +31,45 @@ export async function sendMessage(req, res) {
     res.status(500).json({
       success: false,
       message: error.message,
+      abcd:error,
       timestamp: new Date().toISOString(),
     });
   }
 }
+export async function sendMessageWithImageDashboard(req, res) {
+  try {
+    const { nombre, templateOption, telefono, fecha, hora } = req.body;
+
+    const image = req.file
+      ? `${BASE_URL}/public/imagenes_dashboard/${req.file.filename}`
+      : null;
+    
+      console.log('image',image)
+    
+      const result = await whatsappService.sendMessageImageDashboard({
+      nombre,
+      templateOption,
+      telefono,
+      fecha,
+      hora,
+      image,
+    });
+
+    res.json({
+      success: true,
+      ...result,
+    });
+  } catch (error) {
+    console.error("Error en sendMessageWithImage:", error);
+    res.status(500).json({
+      success: false,
+      message: error.message,
+      timestamp: new Date().toISOString(),
+    });
+  }
+}
+
+
 
 export function getStatus(req, res) {
   try {
@@ -331,10 +361,24 @@ export function resetAuth(req, res) {
         });
       } else {
         console.log(`Carpeta ${authPath} eliminada correctamente.`);
-        return res.json({
-          success: true,
-          message: 'Carpeta auth_info eliminada correctamente',
-          timestamp: new Date().toISOString(),
+        
+        fs.mkdir(authPath, { recursive: true }, (mkdirErr) => {
+          if (mkdirErr) {
+            console.error(`Error creando la carpeta ${authPath}:`, mkdirErr);
+            return res.status(500).json({
+              success: false,
+              message: 'Error al recrear la carpeta auth_info',
+              error: mkdirErr.message,
+              timestamp: new Date().toISOString(),
+            });
+          }
+
+          console.log(`Carpeta ${authPath} recreada correctamente.`);
+          return res.json({
+            success: true,
+            message: 'Carpeta auth_info eliminada y recreada correctamente',
+            timestamp: new Date().toISOString(),
+          });
         });
       }
     });

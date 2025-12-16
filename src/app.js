@@ -7,8 +7,12 @@ import { Server } from 'socket.io';
 import messageRoutes from './routes/message.routes.js';
 import authRoutes from './routes/auth.routes.js';
 import jwt from 'jsonwebtoken';
-import whatsappService from './services/whatsapp.service.js';
+import whatsappService, {startWhatsAppBot} from './services/whatsapp.service.js';
 import 'dotenv/config';
+import path from "path";
+import { fileURLToPath } from "url";
+
+// startWhatsAppBot();
 
 // Procesa ALLOWED_ORIGINS (separado por comas) o usa localhost por defecto
 const ALLOWED_ORIGINS = process.env.ALLOWED_ORIGINS
@@ -16,6 +20,7 @@ const ALLOWED_ORIGINS = process.env.ALLOWED_ORIGINS
   : ['http://localhost:3000', 'http://localhost:3001'];
 
 const app = express();
+app.set('trust proxy', 1);
 const server = createServer(app);
 const io = new Server(server, {
   cors: {
@@ -23,6 +28,10 @@ const io = new Server(server, {
     methods: ["GET", "POST"]
   }
 });
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+app.use("/public", express.static(path.join(__dirname, "public")));
 
 app.use(helmet());
 
